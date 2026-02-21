@@ -1,0 +1,215 @@
+A51 MACRO ASSEMBLER  6_D_COMMON_ANODE_3                                                   02/21/2026 07:55:09 PAGE     1
+
+
+MACRO ASSEMBLER A51 V8.2.7.0
+OBJECT MODULE PLACED IN .\Objects\6_D_COMMON-ANODE_3.obj
+ASSEMBLER INVOKED BY: C:\Keil_v5\C51\BIN\A51.EXE 6_D_COMMON-ANODE_3.asm SET(SMALL) DEBUG PRINT(.\Listings\6_D_COMMON-ANO
+                      DE_3.lst) OBJECT(.\Objects\6_D_COMMON-ANODE_3.obj) EP
+
+LOC  OBJ            LINE     SOURCE
+
+0000                   1     ORG 0000H          ; Start at reset vector
+0000 801F              2     JMP MAIN           ; Jump to main program
+                       3     
+                       4     ; Data: arr array in code memory (7-segment patterns for 0-9, active-high for common-anode)
+0002 40792430          5     arr: DB 40H, 79H, 24H, 30H, 99H, 92H, 82H, 78H, 80H, 90H 
+0006 99928278                
+000A 8090                    
+                       6     
+                       7     ; Delay subroutine: Implements delay(count) with nested loops.
+                       8     ; count is fixed at 100 (msec). Outer loop: j from 0 to 100 (101 iterations).
+                       9     ; Inner loop: k from 0 to 5 (6 iterations).
+                      10     ; Saves R6 and R7 to avoid corrupting main program's variables.
+000C                  11     delay:
+000C C006             12         PUSH 06H        ; Save R6 (v6)
+000E C007             13         PUSH 07H        ; Save R7
+0010 7E00             14         MOV R6, #0      ; R6 = j (outer loop counter)
+0012                  15     loopj:
+0012 7F00             16         MOV R7, #0      ; R7 = k (inner loop counter)
+0014                  17     loopk:
+0014 0F               18         INC R7          ; k++
+0015 BF06FC           19         CJNE R7, #6, loopk  ; Loop until k == 6
+0018 0E               20         INC R6          ; j++
+0019 BE65F6           21         CJNE R6, #101, loopj  ; Loop until j == 101
+001C D007             22         POP 07H         ; Restore R7
+001E D006             23         POP 06H         ; Restore R6 (v6)
+0020 22               24         RET             ; Return from delay
+                      25     
+                      26     ; Main program
+0021                  27     MAIN:
+                      28         ; Initialize variables: v0=v1=v2=v3=v4=v5=v6=0
+0021 7800             29         MOV R0, #0      ; v0 = 0
+0023 7900             30         MOV R1, #0      ; v1 = 0
+0025 7A00             31         MOV R2, #0      ; v2 = 0
+0027 7B00             32         MOV R3, #0      ; v3 = 0
+0029 7C00             33         MOV R4, #0      ; v4 = 0
+002B 7D00             34         MOV R5, #0      ; v5 = 0
+002D 7E00             35         MOV R6, #0      ; v6 = 0
+002F 900002           36         MOV DPTR, #arr  ; DPTR points to arr (moved here for efficiency)
+                      37     
+0032                  38     LOOP_START:         ; Start of infinite while(1) loop
+                      39     
+                      40         ; v0 = v0 + 1
+0032 08               41         INC R0
+                      42         ; if (v0 == 2) { v0 = 0; v1 = v1 + 1; }
+0033 B80203           43         CJNE R0, #2, SKIP1
+0036 7800             44         MOV R0, #0
+0038 09               45         INC R1
+0039                  46     SKIP1:
+                      47     
+                      48         ; Display v1: P2=0xFF; d0=1; d1=d2=d3=d4=d5=0; P2=arr[v1]; delay(msec)
+0039 75A0FF           49         MOV P2, #0FFH
+003C D290             50         SETB P1.0       ; d0 = 1 (P1^0)
+003E C291             51         CLR P1.1        ; d1 = 0 (P1^1)
+0040 C292             52         CLR P1.2        ; d2 = 0 (P1^2)
+0042 C293             53         CLR P1.3        ; d3 = 0 (P1^3)
+0044 C294             54         CLR P1.4        ; d4 = 0 (P1^4)
+0046 C295             55         CLR P1.5        ; d5 = 0 (P1^5)
+A51 MACRO ASSEMBLER  6_D_COMMON_ANODE_3                                                   02/21/2026 07:55:09 PAGE     2
+
+0048 E9               56         MOV A, R1       ; A = v1
+0049 93               57         MOVC A, @A+DPTR ; A = arr[v1]
+004A F5A0             58         MOV P2, A       ; P2 = arr[v1]
+004C 110C             59         ACALL delay     ; Call delay
+                      60     
+                      61         ; if (v1 == 10) { v1 = 0; v2 = v2 + 1; }
+004E B90A03           62         CJNE R1, #10, SKIP2
+0051 7900             63         MOV R1, #0
+0053 0A               64         INC R2
+0054                  65     SKIP2:
+                      66     
+                      67         ; Display v2: P2=0xFF; d1=1; d0=d2=d3=d4=d5=0; P2=arr[v2]; delay(msec)
+0054 75A0FF           68         MOV P2, #0FFH
+0057 D291             69         SETB P1.1       ; d1 = 1
+0059 C290             70         CLR P1.0        ; d0 = 0
+005B C292             71         CLR P1.2        ; d2 = 0
+005D C293             72         CLR P1.3        ; d3 = 0
+005F C294             73         CLR P1.4        ; d4 = 0
+0061 C295             74         CLR P1.5        ; d5 = 0
+0063 EA               75         MOV A, R2       ; A = v2
+0064 93               76         MOVC A, @A+DPTR ; A = arr[v2]
+0065 F5A0             77         MOV P2, A
+0067 110C             78         ACALL delay
+                      79     
+                      80         ; if (v2 == 10) { v2 = 0; v3 = v3 + 1; }
+0069 BA0A03           81         CJNE R2, #10, SKIP3
+006C 7A00             82         MOV R2, #0
+006E 0B               83         INC R3
+006F                  84     SKIP3:
+                      85     
+                      86         ; Display v3: P2=0xFF; d2=1; d0=d1=d3=d4=d5=0; P2=arr[v3]; delay(msec)
+006F 75A0FF           87         MOV P2, #0FFH
+0072 D292             88         SETB P1.2       ; d2 = 1
+0074 C290             89         CLR P1.0        ; d0 = 0
+0076 C291             90         CLR P1.1        ; d1 = 0
+0078 C293             91         CLR P1.3        ; d3 = 0
+007A C294             92         CLR P1.4        ; d4 = 0
+007C C295             93         CLR P1.5        ; d5 = 0
+007E EB               94         MOV A, R3       ; A = v3
+007F 93               95         MOVC A, @A+DPTR ; A = arr[v3]
+0080 F5A0             96         MOV P2, A
+0082 110C             97         ACALL delay
+                      98     
+                      99         ; if (v3 == 10) { v3 = 0; v4 = v4 + 1; }
+0084 BB0A03          100         CJNE R3, #10, SKIP4
+0087 7B00            101         MOV R3, #0
+0089 0C              102         INC R4
+008A                 103     SKIP4:
+                     104     
+                     105         ; Display v4: P2=0xFF; d3=1; d0=d1=d2=d4=d5=0; P2=arr[v4]; delay(msec)
+008A 75A0FF          106         MOV P2, #0FFH
+008D D293            107         SETB P1.3       ; d3 = 1
+008F C290            108         CLR P1.0        ; d0 = 0
+0091 C291            109         CLR P1.1        ; d1 = 0
+0093 C292            110         CLR P1.2        ; d2 = 0
+0095 C294            111         CLR P1.4        ; d4 = 0
+0097 C295            112         CLR P1.5        ; d5 = 0
+0099 EC              113         MOV A, R4       ; A = v4
+009A 93              114         MOVC A, @A+DPTR ; A = arr[v4]
+009B F5A0            115         MOV P2, A
+009D 110C            116         ACALL delay
+                     117     
+                     118         ; if (v4 == 10) { v4 = 0; v5 = v5 + 1; }
+009F BC0A03          119         CJNE R4, #10, SKIP5
+00A2 7C00            120         MOV R4, #0
+00A4 0D              121         INC R5
+A51 MACRO ASSEMBLER  6_D_COMMON_ANODE_3                                                   02/21/2026 07:55:09 PAGE     3
+
+00A5                 122     SKIP5:
+                     123     
+                     124         ; Display v5: P2=0xFF; d4=1; d0=d1=d2=d3=d5=0; P2=arr[v5]; delay(msec)
+00A5 75A0FF          125         MOV P2, #0FFH
+00A8 D294            126         SETB P1.4       ; d4 = 1
+00AA C290            127         CLR P1.0        ; d0 = 0
+00AC C291            128         CLR P1.1        ; d1 = 0
+00AE C292            129         CLR P1.2        ; d2 = 0
+00B0 C293            130         CLR P1.3        ; d3 = 0
+00B2 C295            131         CLR P1.5        ; d5 = 0
+00B4 ED              132         MOV A, R5       ; A = v5
+00B5 93              133         MOVC A, @A+DPTR ; A = arr[v5]
+00B6 F5A0            134         MOV P2, A
+00B8 110C            135         ACALL delay
+                     136     
+                     137         ; if (v5 == 10) { v5 = 0; v6 = v6 + 1; }
+00BA BD0A03          138         CJNE R5, #10, SKIP6
+00BD 7D00            139         MOV R5, #0
+00BF 0E              140         INC R6
+00C0                 141     SKIP6:
+                     142     
+                     143         ; Display v6: P2=0xFF; d5=1; d0=d1=d2=d3=d4=0; P2=arr[v6]; delay(msec)
+00C0 75A0FF          144         MOV P2, #0FFH
+00C3 D295            145         SETB P1.5       ; d5 = 1
+00C5 C290            146         CLR P1.0        ; d0 = 0
+00C7 C291            147         CLR P1.1        ; d1 = 0
+00C9 C292            148         CLR P1.2        ; d2 = 0
+00CB C293            149         CLR P1.3        ; d3 = 0
+00CD C294            150         CLR P1.4        ; d4 = 0
+00CF EE              151         MOV A, R6       ; A = v6 (now properly displays v6 value)
+00D0 93              152         MOVC A, @A+DPTR ; A = arr[v6]
+00D1 F5A0            153         MOV P2, A
+00D3 110C            154         ACALL delay
+                     155     
+                     156         ; if (v6 == 10) { v1=0; v2=0; v3=0; v4=0; v5=0; v6=0; }
+00D5 BE0A0C          157         CJNE R6, #10, SKIP7
+00D8 7900            158         MOV R1, #0
+00DA 7A00            159         MOV R2, #0
+00DC 7B00            160         MOV R3, #0
+00DE 7C00            161         MOV R4, #0
+00E0 7D00            162         MOV R5, #0
+00E2 7E00            163         MOV R6, #0
+00E4                 164     SKIP7:
+                     165         ; Extra delay and P2=0xFF (from the C code's end)
+00E4 110C            166         ACALL delay
+00E6 75A0FF          167         MOV P2, #0FFH
+00E9 0132            168         JMP LOOP_START  ; Loop back to start (infinite loop)
+                     169     
+                     170     END                 ; End of program
+A51 MACRO ASSEMBLER  6_D_COMMON_ANODE_3                                                   02/21/2026 07:55:09 PAGE     4
+
+SYMBOL TABLE LISTING
+------ ----- -------
+
+
+N A M E             T Y P E  V A L U E   ATTRIBUTES
+
+ARR. . . . . . . .  C ADDR   0002H   A   
+DELAY. . . . . . .  C ADDR   000CH   A   
+LOOPJ. . . . . . .  C ADDR   0012H   A   
+LOOPK. . . . . . .  C ADDR   0014H   A   
+LOOP_START . . . .  C ADDR   0032H   A   
+MAIN . . . . . . .  C ADDR   0021H   A   
+P1 . . . . . . . .  D ADDR   0090H   A   
+P2 . . . . . . . .  D ADDR   00A0H   A   
+SKIP1. . . . . . .  C ADDR   0039H   A   
+SKIP2. . . . . . .  C ADDR   0054H   A   
+SKIP3. . . . . . .  C ADDR   006FH   A   
+SKIP4. . . . . . .  C ADDR   008AH   A   
+SKIP5. . . . . . .  C ADDR   00A5H   A   
+SKIP6. . . . . . .  C ADDR   00C0H   A   
+SKIP7. . . . . . .  C ADDR   00E4H   A   
+
+
+REGISTER BANK(S) USED: 0 
+
+
+ASSEMBLY COMPLETE.  0 WARNING(S), 0 ERROR(S)
